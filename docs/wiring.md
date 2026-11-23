@@ -34,11 +34,10 @@
 | **PA7**   | TIM3_CH2      | `SimplePwm`   | **Left** BTS7960 -> **LPWM** (Backward)  |
 | **PB6**   | TIM4_CH1      | `SimplePwm`   | **Right** BTS7960 -> **RPWM** (Forward)  |
 | **PB7**   | TIM4_CH2      | `SimplePwm`   | **Right** BTS7960 -> **LPWM** (Backward) |
-| **3.3V**  | Power         | -             | **R_EN** & **L_EN** (Both drivers)       |
-| **3.3V**  | Power         | -             | **VCC** (Driver logic)                   |
+| **TBD**   | Power         | -             | **R_EN**, **L_EN**, **VCC**: verify exact board and logic levels |
 | **GND**   | Ground        | -             | **GND** (Driver logic)                   |
 
-*> Note: Connect driver power terminals (B+/B-) to the Motor Battery (4S LiPo, 14.8V). Connect M+/M- terminals to Motors.*
+*> Motor supply plan: 3S LiPo to driver B+/B−; M+/M− to motors. Verify fuses, switching, and driver logic voltage before connecting.*
 
 ### 3. Encoders (Feedback)
 *Wheel speed reading. Hardware timers used in QEI mode. Reading FRONT wheels only.*
@@ -49,17 +48,16 @@
 | **PA9**   | TIM1_CH2 | `Qei`         | **Left** Front -> Phase **B**      |
 | **PA0**   | TIM2_CH1 | `Qei`         | **Right** Front -> Phase **A**     |
 | **PA1**   | TIM2_CH2 | `Qei`         | **Right** Front -> Phase **B**     |
-| **3.3V**  | Power    | -             | Encoder **VCC** (Blue wire)        |
-| **GND**   | Ground   | -             | Encoder **GND** (Black/Green wire) |
+| **TBD**   | Power    | -             | Verify encoder VCC and A/B logic levels |
+| **GND**   | Ground   | -             | Encoder ground; verify actual pinout      |
 
-*> Warning: PA0 is the on-board KEY button. It will cease functioning as a button. Ensure encoders are powered by 3.3V
-to avoid damaging the PA0 pin (it is not 5V-tolerant).*
+*> Verify encoder output levels and pinout for the actual module before connecting to the STM32. The board KEY is PC13; verify PA0 circuitry on the actual board.*
 
 ### 4. Sensors (Navigation & Obstacle Avoidance)
 
 - **BNO085** - 9-DOF IMU (Inertial Measurement Unit)
 - **VL53L0X** - Distance Sensor 
-- **VL6180X** - Cliff Sensor
+- **VL6180X** - Candidate cliff sensor; driver not implemented, final choice pending
 
 *Bus: I2C1. Address Conflict Resolution: GPIO Control (XSHUT).*
 
@@ -77,26 +75,24 @@ at startup to assign unique addresses (e.g., `0x30`, `0x31`...).
 | **GND**   | Ground   | All Sensors              | **GND**           |
 | **PB0**   | GPIO_OUT | VL53L0X (Front Distance) | **XSHUT**         |
 | **PB1**   | GPIO_OUT | VL53L0X (Back Distance)  | **XSHUT**         |
-| **PB12**  | GPIO_OUT | VL6180X (Front Cliff)    | **XSHUT / GPIO0** |
-| **PB13**  | GPIO_OUT | VL6180X (Back Cliff)     | **XSHUT / GPIO0** |
+| **PB12**  | Planned  | Front cliff sensor       | Enable pin TBD    |
+| **PB13**  | Reserved | Rear cliff sensor        | Deferred          |
 
 ### 5. Power
 
-*Single battery, two power paths: motors direct, Jetson via DC-DC buck converter.*
+*Provisional two-battery plan. Converter, fuses, switching and charging arrangements require verification before wiring.*
 
 | Path       | Source         | Converter  | Voltage    | Feeds                     |
 |:-----------|:---------------|:-----------|:-----------|:--------------------------|
-| **Motors** | 4S LiPo direct | —          | 12.0–16.8V | BTS7960 drivers (B+/B-)   |
-| **Jetson** | 4S LiPo        | DC-DC buck | 12-15V     | Barrel jack (9-20V input) |
-| **STM32**  | Jetson USB     | —          | 5V         | USB-C on WeAct board      |
+| **Motors** | 3S LiPo        | —          | up to 12.6V | BTS7960 drivers (B+/B-)  |
+| **Jetson** | 4S LiPo        | TBD        | up to 16.8V | Verify carrier and converter |
+| **STM32**  | Jetson USB     | —          | 5V USB-C    | Planned; verify USB capacity |
 
-**GND:** Single battery = single GND. STM32 powered from Jetson USB = GND shared automatically.
-No separate GND bridge needed.
+**GND:** The motor driver logic and STM32 need a common signal reference. Design the common-ground path and fusing for separate batteries; never connect the 3S and 4S packs in parallel.
 
 **Noise filtering:**
-- 1000uF electrolytic capacitor on buck converter output (before Jetson)
-- 100nF + 100uF on BTS7960 power input
-- Ferrite rings on motor wires at BTS7960 if UART glitches occur
+- Select converter input/output capacitance from its datasheet; verify startup and load transients.
+- Consider input decoupling at each BTS7960 and ferrites on motor leads if measurements show interference.
 
 ### 6. Component Layout
 
@@ -105,7 +101,7 @@ No separate GND bridge needed.
 ```
 ┌──────────────────────────────────────┐
 │  REAR (power zone)                   │
-│  [Battery 4S]  [BTS7960]             │
+│  [Battery 3S]  [BTS7960]             │
 │  short thick wires to motors         │
 ├──────────────────────────────────────┤
 │  FRONT (logic zone)                  │

@@ -1,0 +1,57 @@
+graph TB
+    subgraph power ["Power"]
+        LB["4S LiPo 14.8V\nLogic"]
+        MB["3S LiPo 11.1V\nMotors"]
+    end
+
+    subgraph compute ["Compute"]
+        Jetson["Jetson Orin Nano"]
+        STM["STM32G431CBU6"]
+        Jetson <--> |"UART 115200"| STM
+    end
+
+    subgraph drive ["Drivetrain · TR300-P"]
+        DL["BTS7960 Left"]
+        DR["BTS7960 Right"]
+        ML["37GB520 Left\nMotor + Encoder"]
+        MR["37GB520 Right\nMotor + Encoder"]
+        DL --> ML
+        DR --> MR
+    end
+
+    subgraph sensors ["I2C Sensors"]
+        DF["VL53L0X Front"]
+        DB["VL53L0X Back"]
+        IMU["BNO085 IMU\nphase 2"]
+    end
+
+    subgraph debug ["Debug"]
+        STL["ST-Link V2"]
+    end
+
+    LB --> |"Direct 4S · protection TBD"| Jetson
+    Jetson --> |"USB 5V"| STM
+    MB --> DL
+    MB --> DR
+
+    STM --> |"PWM"| DL
+    STM --> |"PWM"| DR
+    ML --> |"QEI"| STM
+    MR --> |"QEI"| STM
+    STM <--> |"I2C"| DF
+    STM <--> |"I2C"| DB
+    STM <--> |"I2C"| IMU
+    STL --- |"SWD"| STM
+
+    style LB fill:#e8f5e9,stroke:#43A047
+    style MB fill:#ffebee,stroke:#E53935
+    style Jetson fill:#e3f2fd,stroke:#1E88E5
+    style STM fill:#fff3e0,stroke:#FB8C00
+    style DL fill:#f3e5f5,stroke:#8E24AA
+    style DR fill:#f3e5f5,stroke:#8E24AA
+    style ML fill:#dcedc8,stroke:#7CB342
+    style MR fill:#dcedc8,stroke:#7CB342
+    style DF fill:#e0f7fa,stroke:#00ACC1
+    style DB fill:#e0f7fa,stroke:#00ACC1
+    style IMU fill:#f5f5f5,stroke:#9E9E9E,stroke-dasharray: 5 5
+    style STL fill:#fff9c4,stroke:#FDD835

@@ -1,29 +1,31 @@
-# BOM (Bill of Materials)
+# Bill of Materials
 
-## Compute & Communication
+Inventory and verification are tracked locally in `tmp/inbox/bench-checklist.md`. A checkmark indicates reported presence, not a functional test.
 
-- [x] Jetson Orin Nano (8GB) + active cooling (fan included with carrier board).
-- [x] STM32G431CBU6 "WeAct Black Pill" — MCU for motor and sensor control (170 MHz, FDCAN, CORDIC).
-- [x] NVMe SSD: M.2 2230/2242 for Jetson (no microSD needed — boots from NVMe).
+## Compute
 
-## Drivetrain
+- [x] Jetson Orin Nano 8 GB Developer Kit and cooling.
+- [x] STM32G431CBU6 WeAct Black Pill.
+- [x] OAK-D Lite stereo depth camera.
+- [x] NVMe SSD, 500 GB, for Jetson; model not recorded.
 
-- [x] Chassis: TR300-P tracked tank (300×240×125mm, aluminum, 5kg load capacity, suspension).
-- [ ] Motors: 2x 37GB520 (12V, 200 RPM, 1:30 gear ratio) with Hall encoders.
-- [x] Drivers: 1x BTS7960 (IBT-2) 43A.
-- [ ] ~~PWM expander: PCA9685~~ — not needed, 2 motors driven directly from STM32 PWM.
+## Drive
 
-## Sensors & Peripherals
+- [x] TR300-P tracked chassis, black; vendor dimensions 300 × 240 × 125 mm.
+- [x] Two JGB37-520 motors, 12 V, 333 RPM, with encoders.
+- [x] BTS7960 / IBT-2 drivers: present, quantity and operation to verify. Two required.
 
-- [ ] IMU: 1x Adafruit BNO085 (or SparkFun VR IMU). Don't cheap out here.
-- [ ] Distance: 2-3x VL53L0X (ToF Distance Sensor).
-- [x] Camera: OAK-D Lite (stereo depth + VPU, USB to Jetson).
+## Sensors
 
-## Power (Dual Battery)
+- [x] VL53L0X obstacle rangefinders: two black modules and one purple spare; verify both channels.
+- [x] TOF400C / VL53L1X long-range sensor: present; firmware support not implemented.
+- [x] BNO08x IMU: board present, owner reports BNO085; firmware support not implemented.
+- [x] TOF050C / VL6180X: one module present; cliff sensor choice and driver not finalized.
 
-- [ ] Motor Battery: LiPo 4S (14.8V) 5200mAh 30C+ (XT60 connector). Powers motors via BTS7960.
-- [ ] Logic Battery: LiPo 4S (14.8V) 2200-3000mAh 10C+ (XT60 connector). Powers Jetson (DC barrel jack 7-20V) and STM32.
-- [ ] GND bridge: thick 14-16 AWG wire between both battery GNDs. Optional ferrite toroid to filter motor PWM noise.
-- [ ] Parallel charging board (4S) or dual-channel charger for simultaneous charging.
-- [ ] Wires: Dupont jumper cables, 14-16 AWG power wires.
-- [ ] Connectors: XT60 (male/female) for soldering power lines.
+## Power
+
+- [x] Motor battery: 3S LiPo, 6200 mAh, 50C. Full charge 12.6 V.
+- [x] Logic battery: 4S LiPo, 5200 mAh. Full charge 16.8 V.
+- [ ] Balance charger: verify 3S/4S support and battery manuals before charging.
+
+Do not connect a fully charged 4S pack directly to 12 V motors. The exact Jetson and STM32 power arrangement remains under review.

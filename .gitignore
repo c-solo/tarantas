@@ -4,6 +4,22 @@
 **/*.rs.bk
 Cargo.lock
 
+# Images stay local
+*.[Pp][Nn][Gg]
+*.[Jj][Pp][Gg]
+*.[Jj][Pp][Ee][Gg]
+*.[Ww][Ee][Bb][Pp]
+*.[Gg][Ii][Ff]
+*.[Aa][Vv][Ii][Ff]
+*.[Ss][Vv][Gg]
+*.[Ss][Vv][Gg][Zz]
+*.[Bb][Mm][Pp]
+*.[Tt][Ii][Ff]
+*.[Tt][Ii][Ff][Ff]
+*.[Hh][Ee][Ii][Cc]
+*.[Hh][Ee][Ii][Ff]
+*.[Ii][Cc][Oo]
+
 # IDE
 .idea/
 .vscode/

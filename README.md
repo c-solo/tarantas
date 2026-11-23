@@ -1,46 +1,32 @@
 # Tarantas Robot
 
-Rust-based robot control system.
+Rust-based robot with two compute nodes communicating over UART:
 
-- **`engine/lib`** - STM32 firmware core library (drivers, system, bus)
-- **`engine/firmware`** - STM32 application entry point
-- **`control`** - Jetson Orin Nano control software
-- **`protocol`** - Communication protocol between `control` and `engine`
+- **Engine** (STM32G431) — `no_std` firmware, motors and sensors via Embassy async runtime
+- **Control** (Jetson Orin Nano) — `std` application, high-level planning, uses tokio
 
-## Build
+## Crates
 
-Each package has its own target configuration in `.cargo/config.toml`:
-- `engine/lib` and `engine/firmware` → `thumbv7em-none-eabihf` (STM32)
-- `control` → host target (Jetson Orin Nano) or can be overridden
+| Crate              | Path               | Description                                |
+|:-------------------|:-------------------|:-------------------------------------------|
+| `engine`           | `engine/lib`       | STM32 drivers, bus, system tasks           |
+| `firmware`         | `engine/firmware`  | `#![no_std]` entry point, wires up Embassy |
+| `control`          | `control`          | Jetson tokio app, serial + telecontrol     |
+| `protocol`         | `protocol`         | Shared `no_std` types, postcard + COBS     |
 
-**STM32 firmware:**
-```bash
-# From package directory (uses local .cargo/config.toml):
-cd engine/firmware
-cargo build --release
-
-# From workspace root (also uses package config):
-cargo build -p firmware --release
-```
-
-**Jetson Orin Nano control:**
-```bash
-# From package directory (uses host target):
-cd control
-cargo build --release
-
-# From workspace root:
-cargo build -p control --release
-
-# For cross-compilation to aarch64 (override local config):
-cargo build --target aarch64-unknown-linux-gnu -p control --release
-```
-
-## Flash
+## Commands
 
 ```bash
-cd engine/firmware
-DEFMT_LOG=info cargo run --release
-# or from root:
-DEFMT_LOG=info cargo run -p firmware --release
+cargo flash      # Build release + flash STM32 via ST-Link + RTT logs
+cargo check_f    # Check firmware (thumbv7em-none-eabihf)
+cargo check_e    # Check engine lib
+cargo check_c    # Check control (host target)
+cargo test -p protocol --features tokio   # Protocol tests
 ```
+
+## Docs
+
+- [Engine](engine/README.md) — STM32 wiring, pinout, flashing, bench test levels
+- [Control](control/README.md) — Jetson Orin Nano
+- [Wiring schema](docs/wiring.md) — full chassis wiring reference
+- [BOM](docs/BOM.md) — bill of materials
