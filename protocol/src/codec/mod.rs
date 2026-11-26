@@ -167,7 +167,12 @@ mod tests {
     use std::{vec, vec::Vec};
 
     use super::*;
-    use crate::{EngineEvent, movements::MoveCmd, sensors::Data, system::SystemCmd};
+    use crate::{
+        EngineEvent,
+        movements::MoveCmd,
+        sensors::{Data, Distance},
+        system::SystemCmd,
+    };
 
     #[test]
     fn test_engine_codec_roundtrip() {
@@ -232,6 +237,9 @@ mod tests {
         let reports = vec![
             Report::Pong(1),
             Report::Event(EngineEvent::Ready),
+            Report::Telemetry(Data::DistanceFront(Distance::Mm(230))),
+            Report::Telemetry(Data::DistanceBack(Distance::Unavailable)),
+            Report::Telemetry(Data::DistanceBack(Distance::Far)),
             Report::Telemetry(Data::Encoder {
                 left_mm: 150.5,
                 right_mm: 148.2,

@@ -1,100 +1,92 @@
 use core::cell::RefCell;
+use embassy_time::{Duration, Instant, Ticker};
+use protocol::sensors::{Data, Distance, I2cSensor, I2cSensorCmd};
+use static_cell::StaticCell;
+
+use crate::{
+    bus::{
+        SystemError,
+        bus::{inbound, internal, outbound},
+    },
+    drivers::guarded_i2c::GuardedI2c,
+};
+use distance::DistanceSensor;
 use embassy_stm32::{
     i2c::{I2c, Master},
     mode::Blocking,
 };
-use embassy_time::{Duration, Instant, with_timeout};
-use protocol::sensors::{Data, I2cSensorCmd};
-use static_cell::StaticCell;
-
-use crate::bus::{
-    SystemError,
-    bus::{inbound, internal, outbound},
-};
-use distance::DistanceSensor;
-use protocol::sensors::I2cSensor;
 
 pub mod cliff;
 pub mod distance;
 pub mod encoder;
 
-/// Static storage for the I2C bus using StaticCell + RefCell pattern
-pub static SHARED_I2C: StaticCell<RefCell<I2c<'static, Blocking, Master>>> = StaticCell::new();
+pub static SHARED_I2C: StaticCell<RefCell<GuardedI2c<I2c<'static, Blocking, Master>>>> =
+    StaticCell::new();
 
 #[derive(defmt::Format)]
 pub struct SensorError(&'static str);
 
-/// Polls all i2c sensors in one task.
-/// Handles sensor subscription commands from [`inbound::SENSOR_CMD`] and sends telemetry to [`outbound::TELEMETRY`]
 #[embassy_executor::task]
-pub async fn sensor_polling(mut front_dist: DistanceSensor, mut back_dist: DistanceSensor) {
+pub async fn sensor_polling(mut front: DistanceSensor, mut back: DistanceSensor) {
+    let mut ticker = Ticker::every(Duration::from_millis(50));
+    let mut interval = Duration::from_secs(1);
+    let mut last_front_sent: Option<Instant> = None;
+    let mut last_back_sent: Option<Instant> = None;
+    let mut front_value = Distance::Unavailable;
+    let mut back_value = Distance::Unavailable;
     loop {
-        let now = Instant::now();
-
-        if front_dist.ready(now) {
-            match front_dist.read_distance() {
-                Ok(d) => {
-                    defmt::debug!("front distance: {:?}", d);
-                    outbound::TELEMETRY.send(Data::DistanceFront(d)).await;
+        use embassy_futures::select::{Either, select};
+        match select(ticker.next(), inbound::SENSOR_CMD.receive()).await {
+            Either::First(_) => {
+                if let Some(result) = front.poll(Instant::now()) {
+                    if result.is_err() {
+                        last_front_sent = None;
+                    }
+                    front_value = result.unwrap_or_else(|error| {
+                        defmt::warn!("front distance sensor error: {:?}", error);
+                        let _ =
+                            internal::ERROR.try_send(SystemError::SensorError(I2cSensor::Distance));
+                        Distance::Unavailable
+                    });
                 }
-                Err(err) => {
-                    defmt::warn!("front distance sensor error: {:?}", err);
-                    internal::ERROR
-                        .send(SystemError::SensorError(I2cSensor::Distance))
-                        .await
+                if let Some(result) = back.poll(Instant::now()) {
+                    if result.is_err() {
+                        last_back_sent = None;
+                    }
+                    back_value = result.unwrap_or_else(|error| {
+                        defmt::warn!("back distance sensor error: {:?}", error);
+                        let _ =
+                            internal::ERROR.try_send(SystemError::SensorError(I2cSensor::Distance));
+                        Distance::Unavailable
+                    });
                 }
-            }
-            front_dist.update_next_poll_at(now);
-        };
-
-        if back_dist.ready(now) {
-            match back_dist.read_distance() {
-                Ok(d) => {
-                    defmt::debug!("back distance: {:?}", d);
-                    outbound::TELEMETRY.send(Data::DistanceBack(d)).await;
+                let now = Instant::now();
+                // Track each channel independently: a full queue must not cause the
+                // successful channel to starve the failed channel on every retry.
+                if last_front_sent.is_none_or(|last| now.duration_since(last) >= interval)
+                    && outbound::TELEMETRY
+                        .try_send(Data::DistanceFront(front_value.clone()))
+                        .is_ok()
+                {
+                    last_front_sent = Some(now);
                 }
-                Err(e) => {
-                    defmt::warn!("back distance sensor error: {:?}", e);
-                    internal::ERROR
-                        .send(SystemError::SensorError(I2cSensor::Distance))
-                        .await;
-                }
-            }
-            back_dist.update_next_poll_at(now);
-        };
-
-        // sleep until next poll or command received
-        let next_poll_at = front_dist.next_poll_at().min(back_dist.next_poll_at());
-        let cmd = if next_poll_at == Instant::MAX {
-            // no active subscriptions — block until first command
-            Ok(inbound::SENSOR_CMD.receive().await)
-        } else {
-            let sleep_duration = next_poll_at.duration_since(now);
-            with_timeout(sleep_duration, inbound::SENSOR_CMD.receive()).await
-        };
-
-        if let Ok(cmd) = cmd {
-            match cmd {
-                I2cSensorCmd::SubscribeTo {
-                    sensor: I2cSensor::Distance,
-                    poll_interval_ms,
-                } => {
-                    front_dist.set_poll_interval(Duration::from_millis(poll_interval_ms as u64));
-                    back_dist.set_poll_interval(Duration::from_millis(poll_interval_ms as u64));
-                }
-                I2cSensorCmd::SubscribeTo {
-                    sensor: I2cSensor::Cliff,
-                    ..
-                } => {
-                    defmt::warn!("cliff sensor subscription not yet implemented, ignoring");
-                }
-                I2cSensorCmd::SubscribeTo {
-                    sensor: I2cSensor::Imu,
-                    ..
-                } => {
-                    defmt::warn!("imu sensor subscription not yet implemented, ignoring");
+                if last_back_sent.is_none_or(|last| now.duration_since(last) >= interval)
+                    && outbound::TELEMETRY
+                        .try_send(Data::DistanceBack(back_value.clone()))
+                        .is_ok()
+                {
+                    last_back_sent = Some(now);
                 }
             }
-        };
+            Either::Second(I2cSensorCmd::SubscribeTo {
+                sensor: I2cSensor::Distance,
+                poll_interval_ms,
+            }) => {
+                interval = Duration::from_millis(u64::from(poll_interval_ms.max(1)));
+                last_front_sent = None;
+                last_back_sent = None;
+            }
+            Either::Second(_) => defmt::warn!("sensor subscription not yet implemented"),
+        }
     }
 }

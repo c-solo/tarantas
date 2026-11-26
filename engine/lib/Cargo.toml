@@ -19,4 +19,6 @@ embassy-futures.workspace = true
 embedded-hal-bus.workspace = true
 
 # distance sensor
+embedded-hal = "1"
+nb = "0.1"
 vl53l0x = "1"

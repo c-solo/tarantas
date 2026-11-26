@@ -15,10 +15,38 @@ pub enum I2cSensorCmd {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum Distance {
-    /// Exact distance in millimeters (reliable range).
+    /// Corrected distance in millimeters.
     Mm(u16),
-    /// Beyond sensor range (>1200mm), no obstacle detected.
+    /// Beyond the reporting range.
     Far,
+    /// No reliable fresh measurement is available.
+    Unavailable,
+}
+
+impl Distance {
+    /// Preserve raw out-of-range readings; clamp negative calibration to zero.
+    pub fn from_raw_mm(raw: u16, correction: i16) -> Self {
+        let corrected = raw.saturating_add_signed(correction);
+        if corrected > 1200 {
+            Self::Far
+        } else {
+            Self::Mm(corrected)
+        }
+    }
+}
+
+#[cfg(test)]
+mod distance_tests {
+    use super::Distance;
+
+    #[test]
+    fn correction_and_range_boundaries() {
+        assert_eq!(Distance::from_raw_mm(222, -20), Distance::Mm(202));
+        assert_eq!(Distance::from_raw_mm(5, -20), Distance::Mm(0));
+        assert_eq!(Distance::from_raw_mm(1200, 0), Distance::Mm(1200));
+        assert_eq!(Distance::from_raw_mm(1200, -20), Distance::Mm(1180));
+        assert_eq!(Distance::from_raw_mm(1190, 20), Distance::Far);
+    }
 }
 
 /// Telemetry data from various sensors.
