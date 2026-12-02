@@ -15,8 +15,6 @@ const POLL_INTERVAL_MS: u64 = 100;
 pub struct WheelEncoderConfig {
     /// Number of pulses per wheel revolution.
     pub pulses_per_revolution: f32,
-    /// Wheel diameter in millimeters.
-    pub wheel_diameter_mm: f32,
 }
 
 /// Wheel encoder driver.
@@ -72,11 +70,11 @@ pub async fn encoder_handler(encoder: Encoder) {
     }
 }
 
-/// Pure odometry computation from raw encoder counts.
+/// Pure angular odometry computation from raw encoder counts.
 pub struct Odometry {
-    mm_per_pulse: f32,
-    total_left_mm: f32,
-    total_right_mm: f32,
+    rad_per_pulse: f32,
+    total_left_rad: f32,
+    total_right_rad: f32,
     prev_left: u16,
     prev_right: u16,
 }
@@ -84,35 +82,34 @@ pub struct Odometry {
 impl Odometry {
     pub fn new(config: &WheelEncoderConfig, initial_left: u16, initial_right: u16) -> Self {
         Self {
-            mm_per_pulse: core::f32::consts::PI * config.wheel_diameter_mm
-                / config.pulses_per_revolution,
-            total_left_mm: 0.0,
-            total_right_mm: 0.0,
+            rad_per_pulse: core::f32::consts::TAU / config.pulses_per_revolution,
+            total_left_rad: 0.0,
+            total_right_rad: 0.0,
             prev_left: initial_left,
             prev_right: initial_right,
         }
     }
 
     /// Update with new raw encoder counts and elapsed time.
-    /// Returns [`Data::Encoder`] with cumulative distance and instantaneous speed.
+    /// Returns [`Data::Encoder`] with cumulative angle (rad) and angular velocity (rad/s).
     pub fn update(&mut self, left: u16, right: u16, dt_s: f32) -> Data {
         let delta_left = (left as i16).wrapping_sub(self.prev_left as i16);
         let delta_right = (right as i16).wrapping_sub(self.prev_right as i16);
 
-        let left_delta_mm = delta_left as f32 * self.mm_per_pulse;
-        let right_delta_mm = delta_right as f32 * self.mm_per_pulse;
+        let left_delta_rad = delta_left as f32 * self.rad_per_pulse;
+        let right_delta_rad = delta_right as f32 * self.rad_per_pulse;
 
-        self.total_left_mm += left_delta_mm;
-        self.total_right_mm += right_delta_mm;
+        self.total_left_rad += left_delta_rad;
+        self.total_right_rad += right_delta_rad;
 
         self.prev_left = left;
         self.prev_right = right;
 
         Data::Encoder {
-            left_mm: self.total_left_mm,
-            right_mm: self.total_right_mm,
-            left_speed: left_delta_mm / dt_s,
-            right_speed: right_delta_mm / dt_s,
+            left_rad: self.total_left_rad,
+            right_rad: self.total_right_rad,
+            left_rad_s: left_delta_rad / dt_s,
+            right_rad_s: right_delta_rad / dt_s,
         }
     }
 }

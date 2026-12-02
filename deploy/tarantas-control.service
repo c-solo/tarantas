@@ -1,0 +1,21 @@
+[Unit]
+Description=Tarantas Control (UART telemetry)
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=exec
+User=@TARANTAS_USER@
+SupplementaryGroups=dialout
+Environment=RUST_LOG=info
+Environment=TARANTAS_MODE=service
+ExecStart=/usr/local/bin/tarantas-control
+Restart=on-failure
+RestartSec=3s
+TimeoutStopSec=5s
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+
+[Install]
+WantedBy=multi-user.target

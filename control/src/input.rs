@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use crossterm::event::{Event, EventStream, KeyCode, KeyEvent, KeyEventKind};
+use crossterm::event::{Event, EventStream, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use futures::StreamExt;
 use protocol::{Command, movements::MoveCmd};
 use tokio::sync::mpsc;
@@ -22,11 +22,17 @@ pub async fn stdin_task(tx: mpsc::Sender<Command>) {
             event = reader.next() => {
                 let Some(Ok(Event::Key(KeyEvent {
                     code,
+                    modifiers,
                     kind: KeyEventKind::Press,
                     ..
                 }))) = event else {
                     continue;
                 };
+
+                if code == KeyCode::Char('c') && modifiers.contains(KeyModifiers::CONTROL) {
+                    info!("quit requested");
+                    return;
+                }
 
                 let cmd = match code {
                     KeyCode::Char('w') => MoveCmd::drive(SPEED, SPEED, ACCEL_SECS),

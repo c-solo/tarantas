@@ -3,6 +3,10 @@ name = "control"
 version = "0.1.0"
 edition = "2024"
 
+[[bin]]
+name = "tarantas-control"
+path = "src/main.rs"
+
 [dependencies]
 protocol = { path = "../protocol", features = ["tokio"] }
 eyre = "0.6"
@@ -12,5 +16,7 @@ tracing = "0.1"
 tracing-subscriber = "0.3"
 crossterm = { version = "0.28", features = ["event-stream"] }
 futures = "0.3"
+ros2-client = { version = "=0.12.1", default-features = false, features = ["dds", "jazzy"] }
+ros2-interfaces-jazzy-serde = { version = "=0.0.7", default-features = false, features = ["sensor_msgs"] }
 
 [dev-dependencies]

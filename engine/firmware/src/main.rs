@@ -125,7 +125,6 @@ async fn main(spawner: Spawner) {
     let right = Qei::new(p.TIM2, p.PA0, p.PA1, Default::default());
     let config = WheelEncoderConfig {
         pulses_per_revolution: 1500.0,
-        wheel_diameter_mm: 80.0,
     };
     let wheel_encoders = Encoder::new(left, right, config);
     spawner

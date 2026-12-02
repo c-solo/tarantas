@@ -17,12 +17,13 @@ Rust-based robot with two compute nodes communicating over UART:
 ## Commands
 
 ```bash
-cargo flash      # Build release + flash STM32 via ST-Link + RTT logs
-cargo check_f    # Check firmware (thumbv7em-none-eabihf)
-cargo check_e    # Check engine lib
-cargo check_c    # Check control (host target)
-cargo test -p protocol --features tokio   # Protocol tests
+just check                              # Check firmware, engine, and control
+cargo test -p protocol --features tokio  # Protocol tests
+just build-control                      # Cross-build Control for Jetson
+just flash                              # Flash STM32 + RTT (requires authorization)
 ```
+
+For Jetson, set `TARANTAS_JETSON=user@host` in your shell environment, then use `just deploy-initial` for the first installation and `just deploy` for updates. Both start or restart the service and require authorization. See [Jetson setup](control/SETUP.md) for prerequisites.
 
 ## Docs
 

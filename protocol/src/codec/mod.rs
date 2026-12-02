@@ -241,10 +241,10 @@ mod tests {
             Report::Telemetry(Data::DistanceBack(Distance::Unavailable)),
             Report::Telemetry(Data::DistanceBack(Distance::Far)),
             Report::Telemetry(Data::Encoder {
-                left_mm: 150.5,
-                right_mm: 148.2,
-                left_speed: 120.0,
-                right_speed: 118.5,
+                left_rad: 3.75,
+                right_rad: 3.7,
+                left_rad_s: 3.0,
+                right_rad_s: 2.95,
             }),
         ];
 

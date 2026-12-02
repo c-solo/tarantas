@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Uploads the tarantas-control binary or systemd unit to the Jetson over SSH,
+# verifies the transferred byte size, and atomically installs it as root.
+set -euo pipefail
+
+if [[ $# != 3 ]]; then
+    echo 'Usage: install-control HOST {binary|unit} SOURCE' >&2
+    exit 2
+fi
+
+host=$1
+source_file=$3
+case "$2" in
+    binary) dest=/usr/local/bin/tarantas-control; mode=0755 ;;
+    unit) dest=/etc/systemd/system/tarantas-control.service; mode=0644 ;;
+    *) echo 'Expected binary or unit' >&2; exit 2 ;;
+esac
+
+if [[ ! -f "$source_file" || ! -s "$source_file" ]]; then
+    printf 'Missing or empty artifact: %s\n' "$source_file" >&2
+    exit 1
+fi
+size=$(wc -c < "$source_file" | tr -d '[:space:]')
+
+# Upload as the SSH user, then replace the destination atomically as root.
+# Only the fixed case values above become remote shell arguments.
+remote='set -eu
+umask 077
+dest=$1
+mode=$2
+size=$3
+scratch=$(mktemp -d)
+next=
+cleanup() {
+    rm -f -- "$scratch/upload"
+    rmdir -- "$scratch"
+    if [ -n "$next" ]; then sudo -n rm -f -- "$next"; fi
+}
+trap cleanup EXIT
+cat > "$scratch/upload"
+if [ "$(wc -c < "$scratch/upload")" -ne "$size" ]; then
+    echo "Incomplete upload; leaving $dest unchanged" >&2
+    exit 1
+fi
+next="${dest}.${scratch##*/}"
+sudo -n install -o root -g root -m "$mode" -- "$scratch/upload" "$next"
+sudo -n mv -fT -- "$next" "$dest"
+next='
+
+ssh -T -- "$host" "bash -c '$remote' tarantas-install $dest $mode $size" < "$source_file"
