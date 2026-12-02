@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тарантас — дальномеры</title>
+<style>
+  :root { color-scheme: dark; --front:#79dcff; --rear:#ffb680; --muted:#afbad0; --border:#2f3b50; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:#111825; color:#ecf1fd; font: 16px system-ui,sans-serif; }
+  .layout { display:grid; grid-template-columns:minmax(205px,248px) minmax(0,1fr); min-height:100vh; }
+  aside { border-right:1px solid var(--border); background:#151e2c; padding:18px 14px; }
+  aside h2 { margin:1.2em 0 .5em; }
+  #home-button, #topic-search { width:100%; color:inherit; background:#202d41; border:1px solid var(--border); border-radius:8px; padding:9px; font:inherit; }
+  #home-button { text-align:left; cursor:pointer; }
+  #home-button[aria-current="page"] { border-color:var(--front); }
+  #topic-list { display:grid; gap:5px; margin-top:10px; max-height:68vh; overflow:auto; }
+  .topic-option { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:start; gap:8px; padding:7px 4px; cursor:pointer; }
+  .topic-option input { accent-color:var(--front); margin-top:4px; }
+  .topic-option small, .type { display:block; color:var(--muted); overflow-wrap:anywhere; }
+  .topic-option:has(:checked) { background:#233347; border-radius:7px; }
+  main { max-width:1200px; width:100%; margin:0 auto; padding:clamp(12px,2.5vw,30px); }
+  @media(max-width:680px) { .layout {grid-template-columns:1fr;} aside {border-right:0;border-bottom:1px solid var(--border);} #topic-list{max-height:24vh;} }
+  .inspect-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:12px; }
+  .inspect-grid pre { max-height:320px; overflow:auto; padding:10px; margin:.5em 0 0; border-radius:6px; background:#101825; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .illustration { margin:10px 0 0; }
+  .illustration figcaption { color:var(--muted); margin-top:6px; font-size:.9em; }
+  h1 { margin:0; font-size:clamp(26px,6vw,42px); }
+  h2 { margin:0 0 8px; font-size:1.1rem; }
+  header p, .note { color:var(--muted); }
+  .cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:20px 0; }
+  .card, .chart { background:#1a2333; border:1px solid var(--border); border-radius:12px; padding:clamp(10px,3vw,20px); }
+  .front { color:var(--front); }
+  .rear { color:var(--rear); }
+  .reading { display:block; font-size:clamp(26px,7vw,52px); font-variant-numeric:tabular-nums; }
+  code { font-size:.82rem; overflow-wrap:anywhere; }
+  .status { margin:.45em 0 .7em; color:var(--muted); min-height:2.7em; }
+  .legend { display:flex; flex-wrap:wrap; gap:12px; margin:.4em 0; }
+  svg { width:100%; height:auto; display:block; }
+  #plot text { fill:var(--muted); font: 12px system-ui,sans-serif; }
+  #front-beam, #rear-beam { opacity:.16; transition:opacity .25s, transform .25s; }
+  #front-beam.live, #rear-beam.live { opacity:1; }
+  .treads{stroke:#91a9bd;opacity:.55}.treads.running{stroke:#a7c7d8;opacity:.72}
+  .track-links{stroke:#90adbf;opacity:.56}.track-links.running{stroke:#b1d8e6;opacity:.88}
+  .motion-arrow{visibility:hidden;stroke:#a7f9ed;stroke-width:4.4;stroke-linecap:round;filter:drop-shadow(0 1px 2px #101820)}
+  .motion-arrow.running{visibility:visible}
+  #connection[data-state="error"] { color:#ffb7b7; }
+</style>
+</head>
+<body>
+<div class="layout">
+<aside aria-label="Навигация по ROS">
+  <button type="button" id="home-button" aria-current="page">⌂ Главная</button>
+  <h2>Топики ROS</h2>
+  <input id="topic-search" type="search" placeholder="Найти топик" aria-label="Найти топик">
+  <p class="note" id="topic-status">Ищем топики…</p>
+  <div id="topic-list" aria-label="Найденные топики"></div>
+</aside>
+<main>
+  <header>
+    <h1>Тарантас · дальномеры</h1>
+    <p id="connection" role="status">Подключаемся к Jetson…</p>
+  </header>
+  <div id="home-view">
+  <figure class="illustration">
+    <!-- CHASSIS_OVERVIEW -->
+    <figcaption id="track-status">Нос слева · ждём данные энкодеров</figcaption>
+  </figure>
+  <div class="cards">
+    <section class="card">
+      <h2 class="front">Передний</h2>
+      <output id="front-value" class="reading">—</output>
+      <p id="front-state" class="status">Ждём данных</p>
+      <code>/sensors/range/front</code>
+    </section>
+    <section class="card">
+      <h2 class="rear">Задний</h2>
+      <output id="rear-value" class="reading">—</output>
+      <p id="rear-state" class="status">Ждём данных</p>
+      <code>/sensors/range/rear</code>
+    </section>
+  </div>
+  <section class="chart">
+    <h2>Последняя минута</h2>
+    <p class="legend"><span class="front">● Передний</span><span class="rear">● Задний</span></p>
+    <svg id="plot" viewBox="0 0 640 220" role="img" aria-label="График расстояний в сантиметрах"></svg>
+    <p class="note">Разрывы — нет измерений или связь пропала. Страница только для наблюдения, без управления роботом.</p>
+  </section>
+  </div>
+  <section id="inspect-view" hidden>
+    <h2>Выбранные топики</h2>
+    <div class="inspect-grid" id="inspect-grid"></div>
+  </section>
+</main>
+</div>
+<script>
+'use strict';
+const format = new Intl.NumberFormat('ru', {maximumFractionDigits:1});
+const sides = ['front', 'rear'];
+const labels = {waiting:'Ждём данных от ROS', stale:'Нет свежих пакетов', invalid:'Нет достоверного показания', live:'Данные поступают'};
+const connection = document.getElementById('connection');
+const chart = document.getElementById('plot');
+const labelByTopic = new Map();
+const selected = new Set();
+const maxSelected = 8;
+const encoderTopic = '/sensors/encoders';
+const topicList = document.getElementById('topic-list');
+const topicStatus = document.getElementById('topic-status');
+const search = document.getElementById('topic-search');
+const homeButton = document.getElementById('home-button');
+const homeView = document.getElementById('home-view');
+const inspectView = document.getElementById('inspect-view');
+const inspectGrid = document.getElementById('inspect-grid');
+const messageCards = new Map();
+let graphKey;
+let topicsRequestRunning = false;
+function add(parent, tag, text, css) {
+  const item = document.createElement(tag);
+  if (text !== null) item.textContent = text;
+  if (css) item.className = css;
+  parent.append(item);
+  return item;
+}
+function switchView() {
+  homeView.hidden = selected.size > 0;
+  inspectView.hidden = selected.size === 0;
+  homeButton.setAttribute('aria-current', selected.size ? 'false' : 'page');
+  for (const [topic, card] of messageCards) {
+    if (!selected.has(topic)) { card.el.remove(); messageCards.delete(topic); }
+  }
+  for (const name of selected) {
+    if (messageCards.has(name)) continue;
+    const el = add(inspectGrid, 'article', null, 'card');
+    add(el, 'h2', name, 'type');
+    const type = add(el, 'code', '', 'type');
+    const status = add(el, 'p', 'Ждём сообщения…', 'note');
+    const value = add(el, 'pre', '—');
+    messageCards.set(name, {el, type, status, value});
+  }
+}
+function filterTopics() {
+  const q = search.value.trim().toLowerCase();
+  for (const [name, option] of labelByTopic) {
+    option.label.hidden = !(`${name} ${option.types}`.toLowerCase().includes(q));
+  }
+}
+function updateList(graph) {
+  const combined = new Map(graph.map(row=>[row.name,row.types.join(' · ')]));
+  for (const name of selected) if (!combined.has(name)) combined.set(name, 'Не виден в графе');
+  const key = JSON.stringify([...combined]);
+  if (key !== graphKey) {
+    graphKey = key;
+    const focused = document.activeElement?.dataset.topic;
+    topicList.replaceChildren();
+    labelByTopic.clear();
+    for (const [name, types] of combined) {
+      const label = add(topicList, 'label', null, 'topic-option');
+      const input = add(label, 'input', null);
+      input.type = 'checkbox';
+      input.dataset.topic = name;
+      const desc = add(label, 'span', null);
+      add(desc, 'code', name);
+      add(desc, 'small', types);
+      input.checked = selected.has(name);
+      input.addEventListener('change', () => {
+        if (input.checked && selected.size < maxSelected) selected.add(name);
+        else if (!input.checked) selected.delete(name);
+        switchView(); updateList(currentGraph); refreshTopics();
+      });
+      labelByTopic.set(name, {label,input,types});
+      if (name === focused) input.focus();
+    }
+  }
+  for (const [name, option] of labelByTopic) {
+    option.input.checked = selected.has(name);
+    option.input.disabled = selected.size >= maxSelected && !option.input.checked;
+  }
+  topicStatus.textContent = `${graph.length} в ROS · выбрано ${selected.size}/${maxSelected}`;
+  filterTopics();
+}
+let currentGraph = [];
+async function refreshTopics() {
+  if (topicsRequestRunning) return;
+  topicsRequestRunning = true;
+  try {
+    const wanted = selected.size ? [...selected] : [encoderTopic];
+    const query = new URLSearchParams(wanted.map(name=>['topic',name]));
+    const response = await fetch(`/api/topics?${query}`, {cache:'no-store',signal:AbortSignal.timeout(2500)});
+    if (!response.ok) throw new Error();
+    const data = await response.json();
+    currentGraph = data.topics;
+    window.setTrackTelemetry?.(data.selected[encoderTopic]);
+    updateList(currentGraph);
+    const states = {waiting:'Ждём сообщения…',missing:'Топик сейчас не виден в ROS',unsupported:'Тип недоступен на Jetson',multiple_types:'У топика несколько типов',limit:'Достигнут лимит подписок'};
+    for (const [name, card] of messageCards) {
+      const sample = data.selected[name];
+      card.type.textContent = labelByTopic.get(name)?.types ?? '';
+      if (!sample) continue;
+      if (sample.status === 'received') {
+        card.status.textContent=`Последнее сообщение: ${format.format(sample.age_s)} с назад`;
+        card.value.textContent=JSON.stringify(sample.value,null,2);
+      } else {
+        card.status.textContent=states[sample.status] ?? 'Нет данных';
+        card.value.textContent='—';
+      }
+    }
+  } catch {
+    topicStatus.textContent='Список ROS временно недоступен';
+    window.setTrackTelemetry?.(null);
+    for (const card of messageCards.values()) card.status.textContent='Нет связи с веб-сервером';
+  } finally {
+    topicsRequestRunning = false;
+  }
+}
+search.addEventListener('input', filterTopics);
+homeButton.addEventListener('click', () => { selected.clear(); switchView(); updateList(currentGraph); });
+setInterval(refreshTopics, 1100);
+refreshTopics();
+const W=640, H=220, L=52, R=16, T=12, B=28;
+function element(name, attrs, text) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', name);
+  for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
+  if (text !== undefined) el.textContent=text;
+  return el;
+}
+function draw(data) {
+  const histories=sides.map(side=>data.sensors[side].history);
+  const values=histories.flatMap(history=>history.flatMap(([,m])=>Number.isFinite(m)?[m*100]:[]));
+  const max=Math.max(20,Math.ceil(Math.max(0,...values)/20)*20);
+  const x=age=>L+(1-Math.min(data.history_seconds,age)/data.history_seconds)*(W-L-R);
+  const y=cm=>H-B-cm/max*(H-T-B);
+  const children=[];
+  for(let i=0;i<=4;i++) {
+    const cm=i*max/4, row=y(cm);
+    children.push(element('line',{x1:L,x2:W-R,y1:row,y2:row,stroke:'#2f3b50'}));
+    children.push(element('text',{x:L-8,y:row+4,'text-anchor':'end'},`${format.format(cm)} см`));
+  }
+  for(let i=0;i<=4;i++) {
+    const age=data.history_seconds*i/4;
+    children.push(element('text',{x:x(age),y:H-6,'text-anchor':i===0?'end':i===4?'start':'middle'},i===0?'сейчас':`−${age} с`));
+  }
+  histories.forEach((history, i)=>{
+    const color=i===0?'#79dcff':'#ffb680';
+    let d='', previous=null;
+    for(const [age,metres] of history) {
+      if(!Number.isFinite(metres)) { previous=null; continue; }
+      const cx=x(age), cy=y(metres*100);
+      d+=(previous===null || previous-age>=data.stale_seconds?' M':' L')+`${cx},${cy}`;
+      children.push(element('circle',{cx,cy,r:2,fill:color}));
+      previous=age;
+    }
+    children.push(element('path',{d,fill:'none',stroke:color,'stroke-width':1.7}));
+  });
+  chart.replaceChildren(...children);
+}
+function show(data) {
+  connection.textContent='Jetson на связи · только просмотр';
+  connection.dataset.state='online';
+  for(const side of sides) {
+    const {range_m, status, age_s}=data.sensors[side];
+    const valid = Number.isFinite(range_m);
+    const reading = valid ? `${format.format(range_m*100)} см` : '—';
+    document.getElementById(`${side}-value`).textContent=reading;
+    document.getElementById(`${side}-overlay`)?.replaceChildren(reading);
+    const beam = document.getElementById(`${side}-beam`);
+    beam?.classList.toggle('live', valid);
+    if (valid) {
+      const dx = (Math.min(1.2,range_m)-.35)*42*(side==='front'?-1:1);
+      beam?.setAttribute('transform', `translate(${dx} ${-dx*.17})`);
+    }
+    document.getElementById(`${side}-state`).textContent=labels[status]+(status==='stale'?` · ${format.format(age_s)} с назад`:'');
+  }
+  draw(data);
+}
+async function refresh() {
+  try {
+    const response=await fetch('/api/ranges',{cache:'no-store',signal:AbortSignal.timeout(2500)});
+    if(!response.ok) throw new Error(`HTTP ${response.status}`);
+    show(await response.json());
+  } catch {
+    connection.textContent='Страница не получает данные от Jetson. Повторяем подключение…';
+    connection.dataset.state='error';
+    for(const side of sides) {
+      document.getElementById(`${side}-value`).textContent='—';
+      document.getElementById(`${side}-overlay`)?.replaceChildren('—');
+      document.getElementById(`${side}-beam`)?.classList.remove('live');
+      document.getElementById(`${side}-state`).textContent='Нет связи с веб-сервером';
+    }
+    chart.replaceChildren();
+  } finally {
+    setTimeout(refresh,750);
+  }
+}
+refresh();
+</script>
+<script src="/track-motion.js" defer></script>
+</body>
+</html>
