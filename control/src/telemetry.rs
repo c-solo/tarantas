@@ -194,7 +194,13 @@ mod ros {
         let finite = |values: [f32; 2]| {
             values
                 .into_iter()
-                .map(|v| if v.is_finite() { f64::from(v) } else { f64::NAN })
+                .map(|v| {
+                    if v.is_finite() {
+                        f64::from(v)
+                    } else {
+                        f64::NAN
+                    }
+                })
                 .collect()
         };
         JointState {

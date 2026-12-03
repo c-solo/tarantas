@@ -18,7 +18,7 @@ Tracked home/outdoor robot on a `TR300-P` chassis. The STM32 Engine and Jetson C
 
 - **Engine:** `STM32G431CBU6` (WeAct Black Pill, rated up to 170 MHz). `PC6` is the active-low LED; `PC13` is KEY. `I2C1` uses `PA15` (SCL) and `PB9` (SDA). Never use `PB8` for SCL: it is tied to `BOOT0`.
 - **SWD:** ST-Link V2 `GND` to `G`, `SWCLK` to `CLK`, `SWDIO` to `IO`. Power the board separately via USB-C for sensor tests; do not also feed power from ST-Link.
-- **Control:** Jetson Orin Nano 8 GB, JetPack 7.2.1 (Ubuntu 24.04), ROS 2 Jazzy, OAK-D Lite stereo depth camera. SSH: `user@host`. Inventory: `../hardware/jetson/README.md`; local notes: `tmp/jetson.md`.
+- **Control:** Jetson Orin Nano 8 GB, JetPack 7.2.1 (Ubuntu 24.04), ROS 2 Jazzy, OAK-D Lite stereo depth camera. SSH target: `$TARANTAS_JETSON` (local details in `tmp/jetson.md`). Inventory: `../hardware/jetson/README.md`.
 - **UART:** 115200 baud; STM32 USART2 `PA2` TX and `PA3` RX with DMA; Jetson `/dev/ttyTHS1`.
 - **Drive and power:** Two JGB37-520 12 V motors with Hall encoders, one BTS7960 driver per motor. Planned: 3S LiPo for motors and 4S LiPo via a suitable converter for Jetson. STM32 power and the complete wiring remain to be verified before connection.
 
@@ -40,7 +40,7 @@ just deploy                             # Update Control and restart the install
 just deploy-initial                     # First install: unit, binary, and service start
 ```
 
-`cargo flash` is equivalent to `just flash`. The Cargo runner is `probe-rs run --chip STM32G431CBUx`. Keep `debug = 2` in the release profile for defmt ELF metadata. `.cargo/config.toml` sets the compile-time `DEFMT_LOG` filter. Exit RTT with `Ctrl+C`.
+`cargo flash` is equivalent to `just flash`. The Cargo runner is `probe-rs run --chip STM32G431CBUx`. The `firmware` profile inherits `debug = 2` for defmt ELF metadata and optimizes for size. `.cargo/config.toml` sets the compile-time `DEFMT_LOG` filter. Exit RTT with `Ctrl+C`.
 
 ## Rules & Safety
 
@@ -48,5 +48,5 @@ just deploy-initial                     # First install: unit, binary, and servi
 - **Discuss before coding:** Present the approach and get user approval before changing code. Append technical decisions to `tmp/decisions.md`, newest last.
 - **Verify compilation:** Always run `just check` (or the relevant `cargo check_f`, `cargo check_e`, or `cargo check_c`) after code edits.
 - **Audit async blocking:** Inspect direct calls and callees for blocking I/O, sleeps, waits, and busy loops. Prefer yielding or offloading. Allow blocking only with a nearby comment justifying its purpose, worst-case duration (including failures), and impact on the executor's timing budget. No unbounded waits.
-- **Hardware and remote safety:** Never flash STM32, deploy or restart `tarantas-control`, or send motor movement commands without explicit user confirmation. Set remote-side timeouts for streaming commands, e.g. `ssh user@host 'timeout 20 journalctl -u tarantas-control -f'`. Close SSH and probe-rs sessions before finishing.
+- **Hardware and remote safety:** Never flash STM32, deploy or restart `tarantas-control`, or send motor movement commands without explicit user confirmation. Set remote-side timeouts for streaming commands, e.g. `ssh "$TARANTAS_JETSON" 'timeout 20 journalctl -u tarantas-control -f'`. Close SSH and probe-rs sessions before finishing.
 - **Local changes only:** Do not commit or push without explicit user permission.

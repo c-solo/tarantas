@@ -15,7 +15,7 @@
 ## Pinout Map
 
 ### 1. Main Computer Communication (Jetson Orin Nano)
-*Protocol: UART (Serial). Baud-rate: 115200+. Device on Jetson: `/dev/ttyTHS1`.*
+*Protocol: UART (Serial). Baud-rate: 115200. Device on Jetson: `/dev/ttyTHS1`.*
 
 | STM32 Pin | Function  | Connection (Jetson Orin Nano) | Notes                        |
 |:----------|:----------|:------------------------------|:-----------------------------|

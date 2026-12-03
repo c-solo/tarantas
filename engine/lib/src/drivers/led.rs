@@ -1,11 +1,12 @@
+//! Active-low status LED and its Embassy task.
+//! Accepts on, off, and blink commands through the Engine bus.
+
 use embassy_stm32::gpio::Output;
 use embassy_time::with_timeout;
 
 use crate::bus::bus::inbound;
 
-#[allow(dead_code)]
 pub struct Led {
-    name: &'static str,
     pin: Output<'static>,
 }
 
@@ -13,7 +14,7 @@ impl Led {
     /// Creates new LED driver.
     pub fn new(name: &'static str, pin: Output<'static>) -> Self {
         defmt::info!("led '{}' initialized", name);
-        Self { name, pin }
+        Self { pin }
     }
 
     /// Turn LED on (active low: pin LOW = LED on).

@@ -1,3 +1,6 @@
+//! STM32 sensor drivers and polling tasks.
+//! Publishes independent front and rear range reports on the Engine bus.
+
 use core::cell::RefCell;
 use embassy_time::{Duration, Instant, Ticker};
 use protocol::sensors::{Data, Distance, I2cSensor, I2cSensorCmd};
@@ -16,7 +19,6 @@ use embassy_stm32::{
     mode::Blocking,
 };
 
-pub mod cliff;
 pub mod distance;
 pub mod encoder;
 

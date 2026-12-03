@@ -1,3 +1,6 @@
+//! Sensor commands and reports shared by STM32 and Jetson.
+//! Defines calibrated ranges in mm and wheel angles and rates in rad and rad/s.
+
 use serde::{Deserialize, Serialize};
 
 /// Subscribe commands for various sensors.

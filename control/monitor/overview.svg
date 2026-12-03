@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 90 1100 340" role="img" aria-label="Рисованное шасси TR300-P с датчиками и гусеницами" id="robot">
+<defs>
+  <radialGradient id="scene"><stop stop-color="#203347" /><stop offset="1" stop-color="#101b28" /></radialGradient>
+  <pattern id="grid" width="29" height="29" patternUnits="userSpaceOnUse"><path d="M29 0H0v29" fill="none" stroke="#94b6c9" stroke-opacity=".1" /></pattern>
+  <linearGradient id="rack" x2=".48" y2="1"><stop stop-color="#5d6b78" /><stop offset=".45" stop-color="#364651" /><stop offset="1" stop-color="#293842" /></linearGradient>
+  <linearGradient id="side" x2=".4" y2="1"><stop stop-color="#2c4252" /><stop offset="1" stop-color="#172531" /></linearGradient>
+  <linearGradient id="rubber" x1="0" y1="0" x2=".2" y2="1"><stop stop-color="#2b3b4a" /><stop offset="1" stop-color="#121c26" /></linearGradient>
+  <g id="wheel">
+    <circle r="27" fill="#14212c" stroke="#718599" stroke-width="2" />
+    <circle r="20" fill="#2c4151" stroke="#526a7b" stroke-width="2" />
+    <path d="M0-16v32m-14-24 28 16m-28 0 28-16" stroke="#8197a8" stroke-width="3.4" stroke-linecap="round" />
+    <circle r="6.5" fill="#9daeb8" stroke="#516373" stroke-width="1.7" />
+  </g>
+<marker id="motion-head" markerWidth="17" markerHeight="15" refX="6" refY="3" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 7 7"><path d="M0 0 7 3 0 7Z" fill="#a7f9ed" /></marker></defs>
+<rect x="0" y="0" width="1100" height="535" rx="24" fill="url(#scene)" />
+<rect x="23" y="96" width="1054" height="336" rx="14" fill="url(#grid)" />
+<g font-family="system-ui,sans-serif">
+  </g>
+<g stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <path d="M317 295 157 332m624-138 166-39" stroke="#7290a4" stroke-width="1.4" stroke-dasharray="6 7" opacity=".52" />
+  <path d="M291 281Q262 307 288 339 M267 277Q224 315 258 352 M238 274Q184 324 229 366 M205 270Q145 333 193 382" stroke="#88dfef" stroke-width="3" opacity=".28" />
+  <path id="front-beam" d="M238 274Q184 324 229 366" stroke="#88e4f3" stroke-width="4.5" />
+  <path d="M818 152Q845 174 833 208 M844 143Q887 171 865 217 M873 134Q929 168 897 227 M906 124Q974 165 931 236" stroke="#ffc18a" stroke-width="3" opacity=".28" />
+  <path id="rear-beam" d="M873 134Q929 168 897 227" stroke="#ffc18a" stroke-width="4.5" />
+</g>
+
+<g transform="translate(296 153) scale(.74)" stroke-linejoin="round">
+  <path d="M19 145 167 82 468 90 669 232 362 380 47 240Z" fill="#0b131c" opacity=".46" />
+  <path d="M11 149Q4 135 23 120L127 61Q146 49 170 55L304 89Q326 98 322 116L233 199 161 235Q139 252 107 241L33 194Q12 180 11 149Z" fill="url(#rubber)" stroke="#6e8798" stroke-width="2.2" />
+  <path d="M21 152Q11 137 31 123L129 68Q150 57 178 64L297 93" fill="none" stroke="#7896aa" stroke-width="2.8" opacity=".57" class="treads" data-belt="far" pathLength="40" stroke-linecap="round" />
+  <g transform="translate(40 161) skewY(19) scale(.59 .82)"><use href="#wheel" data-wheel="far" /></g><g class="track-links" data-links="far" fill="none" stroke-width="2.1" /><path d="M135 100 187 47 481 32 469 154 237 214 113 185Z" fill="url(#side)" stroke="#70899c" stroke-width="2.5" />
+  <path d="M170 126 199 93 247 91Q258 93 253 105L223 145 186 156Z" fill="#122030" stroke="#4b667b" stroke-width="1.8" />
+  <path d="M268 75v40m-5-40v40" stroke="#7b91a0" stroke-width="2" stroke-linecap="round" />
+  <path d="M74 28 507 18 493 35 74 48Q64 46 66 38Z" fill="url(#rack)" stroke="#91a6b5" stroke-width="2.6" />
+  <path d="M82 25 470 16 505 19 123 32Z" fill="#485866" stroke="#869dad" stroke-width="1.5" />
+  <path d="M107 23v-8m145 3v-8m112 5V7m116 10V9" stroke="#9aaab7" stroke-width="5" stroke-linecap="round" />
+  <path d="M39 154 62 112 238 155 195 213Z" fill="url(#rack)" stroke="#8297a7" stroke-width="2.3" />
+  <path d="m77 135 106 26m-115-11 109 27m-118-13 102 26" stroke="#152331" stroke-width="6.2" stroke-linecap="round" />
+  <path d="M40 157 195 213 231 238 139 218 31 176Z" fill="#1c2a36" stroke="#607b91" stroke-width="1.6" />
+  <ellipse cx="50" cy="144" rx="6" ry="11" transform="rotate(38 50 144)" fill="#192a38" stroke="#8ca2b2" stroke-width="1.5" />
+  <ellipse cx="187" cy="183" rx="6" ry="11" transform="rotate(38 187 183)" fill="#192a38" stroke="#8ca2b2" stroke-width="1.5" />
+  
+  <path d="M230 232Q222 203 249 175L400 55Q423 36 456 40L680 88Q709 94 714 130L685 195Q677 222 650 241L412 346Q375 365 344 341L263 282Q238 262 230 232Z" fill="url(#rubber)" stroke="#7e97a9" stroke-width="2.7" />
+  <path d="M323 225 475 79 671 107Q688 113 684 131L648 209 394 321Q379 326 363 314L323 273Q307 253 323 225Z" fill="#111c29" stroke="#506f82" stroke-width="2.3" />
+  <path d="M328 222 457 83 625 108 678 119 661 143 584 147 564 209 546 216 465 198 419 228 324 257Z" fill="url(#side)" stroke="#648193" stroke-width="2" />
+  <path d="M387 187 438 153 474 156 435 197 391 209Q377 208 387 187Z M482 145 534 130 553 132 547 157 483 176Z M582 178 614 141 637 143 618 186Z" fill="#111c29" stroke="#546f84" stroke-width="1.7" />
+  <path d="M240 223Q231 204 255 178L404 60Q428 42 454 47L676 94Q704 99 705 126L676 202Q664 224 640 236L408 337Q374 351 348 333L270 277Q249 257 240 223Z" fill="none" stroke="#8aa5b8" stroke-width="2.4" opacity=".45" class="treads" data-belt="near" pathLength="100" stroke-linecap="round" />
+  <g class="track-links" data-links="near" fill="none" stroke-width="2.2" /><g transform="translate(388 281) skewY(-20) scale(1.02 1.26)"><use href="#wheel" data-wheel="near" />
+  </g><g transform="translate(534 229) skewY(-18) scale(.9 1.11)"><use href="#wheel" data-wheel="near" />
+  </g><g transform="translate(639 202) skewY(-18) scale(.73 1.00)"><use href="#wheel" data-wheel="near" />
+  </g><g transform="translate(673 128) skewY(-20) scale(.61 .86)"><use href="#wheel" data-wheel="near" />
+  </g><g transform="translate(472 102) skewY(-18) scale(.95 1.19)"><use href="#wheel" data-wheel="near" />
+  </g><g fill="#96aab7" stroke="#192b39" stroke-width="1.5"><circle cx="235" cy="74" r="5" /><circle cx="520" cy="108" r="4" /><circle cx="578" cy="119" r="3.5" /><circle cx="343" cy="187" r="4.8" /><circle cx="332" cy="213" r="5.2" /><circle cx="349" cy="237" r="4.3" /></g>
+  <path d="M111 169 136 176" stroke="#88e4f3" stroke-width="5" stroke-linecap="round" />
+<path data-arrow="near" class="motion-arrow" fill="none" marker-end="url(#motion-head)" /><path data-arrow="far" class="motion-arrow" fill="none" marker-end="url(#motion-head)" /></g>
+<g font-family="system-ui,sans-serif">
+  <circle cx="171" cy="331" r="5" fill="#88e4f3" /><path d="M171 331h-36v-62h-15" stroke="#88e4f3" fill="none" opacity=".6" />
+  <text x="42" y="230" fill="#88e4f3" font-size="13" font-weight="700" letter-spacing="1.3">СПЕРЕДИ</text>
+  <text x="42" y="265" fill="#eef8fc" font-size="34" font-weight="740" id="front-overlay">—</text>
+  <circle cx="931" cy="170" r="5" fill="#ffc18a" /><path d="M931 170h36v82h15" stroke="#ffc18a" fill="none" opacity=".6" />
+  <text x="1058" y="277" text-anchor="end" fill="#ffc18a" font-size="13" font-weight="700" letter-spacing="1.3">СЗАДИ</text>
+  <text x="1058" y="315" text-anchor="end" fill="#fff3e8" font-size="34" font-weight="740" id="rear-overlay">—</text>
+  
+  
+  
+</g>
+</svg>

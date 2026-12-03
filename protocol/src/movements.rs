@@ -1,3 +1,6 @@
+//! Drive commands from Jetson to STM32.
+//! Carries per-side drive targets and acceleration timing.
+
 use serde::{Deserialize, Serialize};
 
 /// Command to control the movement of the robot.

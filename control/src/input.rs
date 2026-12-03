@@ -1,3 +1,6 @@
+//! Reads keyboard input in interactive mode.
+//! Turns key presses into drive commands and refreshes the active command.
+
 use std::time::Duration;
 
 use crossterm::event::{Event, EventStream, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};

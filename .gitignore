@@ -12,6 +12,7 @@ Cargo.lock
 *.[Gg][Ii][Ff]
 *.[Aa][Vv][Ii][Ff]
 *.[Ss][Vv][Gg]
+!/control/monitor/overview.svg
 *.[Ss][Vv][Gg][Zz]
 *.[Bb][Mm][Pp]
 *.[Tt][Ii][Ff]

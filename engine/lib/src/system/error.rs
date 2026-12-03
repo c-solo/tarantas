@@ -7,8 +7,7 @@ use crate::{
 use defmt::error;
 use protocol::sensors::I2cSensor;
 
-/// Handles all inner system errors.
-/// Some errors trigger an emergency stop, while others are logged and sent via network to main system.
+/// Requests a stop on cliff errors and logs other sensor errors.
 #[embassy_executor::task]
 pub async fn error_handler() {
     loop {
@@ -18,9 +17,7 @@ pub async fn error_handler() {
             }
             err @ SystemError::SensorError(I2cSensor::Distance)
             | err @ SystemError::SensorError(I2cSensor::Imu) => {
-                // no need to stop the system for distance or Imu errors
                 error!("{}", err);
-                // TODO: send notification to main system status
             }
         }
     }

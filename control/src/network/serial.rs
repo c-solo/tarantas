@@ -1,3 +1,6 @@
+//! Opens and frames the Jetson serial link to STM32.
+//! Exposes separate command and report halves of the link.
+
 use eyre::Result;
 use futures::{
     StreamExt,

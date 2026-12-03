@@ -135,6 +135,7 @@ impl CobsAccumulator {
         }
     }
 
+    #[cfg(feature = "tokio")]
     fn feed<T: DeserializeOwned>(&mut self, data: &[u8]) -> FeedResult<T> {
         for (i, &byte) in data.iter().enumerate() {
             match self.push(byte) {
@@ -148,6 +149,7 @@ impl CobsAccumulator {
     }
 }
 
+#[cfg(feature = "tokio")]
 enum FeedResult<T> {
     Complete(T, usize),
     DeserError(postcard::Error, usize),

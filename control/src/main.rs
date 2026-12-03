@@ -1,10 +1,13 @@
+//! Owns the Jetson UART connection to STM32.
+//! Publishes ROS telemetry in service mode or accepts keyboard input interactively.
+
 use std::{future, time::Duration};
 
 use control::{input::stdin_task, network::serial::SerialConnection};
 use crossterm::terminal;
 use eyre::Result;
 use futures::{SinkExt, StreamExt};
-use protocol::{Command, EngineEvent, Report, movements::MoveCmd, sensors::Data};
+use protocol::{Command, EngineEvent, Report, UART_BAUD_RATE, movements::MoveCmd, sensors::Data};
 use tokio::{
     signal::unix::{SignalKind, signal},
     sync::mpsc,
@@ -62,7 +65,7 @@ async fn run_app(
             break;
         }
         info!("connecting to engine...");
-        match SerialConnection::new("/dev/ttyTHS1", 115200) {
+        match SerialConnection::new("/dev/ttyTHS1", UART_BAUD_RATE) {
             Ok(conn) => {
                 info!("connected");
                 match run(conn, &mut commands, shutdown.as_mut(), telemetry).await {

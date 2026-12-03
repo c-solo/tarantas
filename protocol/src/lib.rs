@@ -10,6 +10,9 @@ pub mod system;
 
 pub mod codec;
 
+/// Baud rate shared by the STM32 and Jetson UART endpoints.
+pub const UART_BAUD_RATE: u32 = 115_200;
+
 /// Maximum serialized message size shared by all codecs.
 pub const MAX_MESSAGE_SIZE: usize = 256;
 

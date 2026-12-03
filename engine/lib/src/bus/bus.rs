@@ -1,3 +1,6 @@
+//! Embassy mailboxes for commands, telemetry, and internal errors.
+//! Signals carry the latest value; channels queue messages.
+
 use super::SystemError;
 use crate::drivers::led::LedCmd;
 use embassy_sync::{

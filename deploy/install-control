@@ -9,8 +9,9 @@ if [[ $# != 3 ]]; then
 fi
 
 host=$1
+kind=$2
 source_file=$3
-case "$2" in
+case "$kind" in
     binary) dest=/usr/local/bin/tarantas-control; mode=0755 ;;
     unit) dest=/etc/systemd/system/tarantas-control.service; mode=0644 ;;
     *) echo 'Expected binary or unit' >&2; exit 2 ;;
@@ -23,16 +24,17 @@ fi
 size=$(wc -c < "$source_file" | tr -d '[:space:]')
 
 # Upload as the SSH user, then replace the destination atomically as root.
-# Only the fixed case values above become remote shell arguments.
+# Remote arguments are fixed values or the numeric upload size.
 remote='set -eu
 umask 077
 dest=$1
 mode=$2
 size=$3
+kind=$4
 scratch=$(mktemp -d)
 next=
 cleanup() {
-    rm -f -- "$scratch/upload"
+    rm -f -- "$scratch/upload" "$scratch/rendered"
     rmdir -- "$scratch"
     if [ -n "$next" ]; then sudo -n rm -f -- "$next"; fi
 }
@@ -42,9 +44,19 @@ if [ "$(wc -c < "$scratch/upload")" -ne "$size" ]; then
     echo "Incomplete upload; leaving $dest unchanged" >&2
     exit 1
 fi
+if [ "$kind" = unit ]; then
+    user=$(id -un)
+    case "$user" in
+        ""|root|*[!a-zA-Z0-9_-]*)
+            echo "Expected a non-root SSH account with a standard login name" >&2
+            exit 1 ;;
+    esac
+    sed "s/^User=@TARANTAS_USER@$/User=$user/" "$scratch/upload" > "$scratch/rendered"
+    mv -f -- "$scratch/rendered" "$scratch/upload"
+fi
 next="${dest}.${scratch##*/}"
 sudo -n install -o root -g root -m "$mode" -- "$scratch/upload" "$next"
 sudo -n mv -fT -- "$next" "$dest"
 next='
 
-ssh -T -- "$host" "bash -c '$remote' tarantas-install $dest $mode $size" < "$source_file"
+ssh -T -- "$host" "bash -c '$remote' tarantas-install $dest $mode $size $kind" < "$source_file"

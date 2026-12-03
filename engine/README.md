@@ -76,14 +76,16 @@ Docs: [Datasheet STM32G431CB](https://www.st.com/resource/en/datasheet/stm32g431
 
 ## I2C Sensor Init
 
-All sensors share I2C1 (PA15/PB9, 400 kHz). Both VL53L0X wake at default address 0x29. Firmware uses the XSHUT sequence below; it has not been verified on hardware:
+All sensors share I2C1 (PA15/PB9, 400 kHz). Both VL53L0X wake at default address 0x29. Firmware uses the following XSHUT sequence:
 
 1. All XSHUT pins start LOW — sensors sleeping.
 2. Set PB0 HIGH — front sensor wakes at 0x29. Assign address 0x30.
 3. Set PB1 HIGH — back sensor wakes at 0x29. Assign address 0x31.
 4. Both sensors now on unique addresses, ready to poll.
 
-Distance readings use corrected millimeters, `Far` beyond 1200 mm and `Unavailable` for failed or stale readings. Front correction is -20 mm and rear correction is 0 mm; calibration requires hardware verification. Each sensor starts before motor tasks with a 300 ms I2C guard deadline (plus up to one 2 ms in-flight transaction); the guard rejects subsequent requests after the deadline. Runtime readiness is probed every 50 ms; `WouldBlock` does not wait for a measurement. Two sensors may use up to six synchronous I2C transactions per polling pass (2 ms timeout each, ~12 ms plus overhead in the failure case). Actual motor-task jitter and timing under bus faults remain unmeasured. Last available values are reported every second by default; failed or stale channels report `Unavailable`, independently of the other sensor.
+Corrected ranges of 40–1200 mm are reported as `Mm`; higher values are `Far`. Lower readings and failed or stale channels are `Unavailable`. Bench corrections (front −20 mm, rear −40 mm) live in [`config.rs`](firmware/src/config.rs); the rear value still needs hardware verification.
+
+Each sensor initializes under a 300 ms I2C deadline (plus up to 2 ms for an in-flight transaction). Readiness is checked every 50 ms without waiting for a sample. Both sensors can take ~12 ms plus overhead per poll on bus failures; motor-task jitter is unmeasured. Channels report independently, once per second by default.
 
 BNO08x IMU address and breakout configuration require verification; firmware driver is not implemented.
 If I2C is unstable — add external 4.7K pull-ups on SCL/SDA to 3.3V.

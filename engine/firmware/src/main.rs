@@ -64,7 +64,7 @@ async fn main(spawner: Spawner) {
 
     // Initialize UART (serial link to Jetson)
     let mut usart_config = usart::Config::default();
-    usart_config.baudrate = 115200;
+    usart_config.baudrate = protocol::UART_BAUD_RATE;
     let uart = usart::Uart::new(
         p.USART2,
         p.PA3,
@@ -124,7 +124,7 @@ async fn main(spawner: Spawner) {
     let left = Qei::new(p.TIM1, p.PA8, p.PA9, Default::default());
     let right = Qei::new(p.TIM2, p.PA0, p.PA1, Default::default());
     let config = WheelEncoderConfig {
-        pulses_per_revolution: 1500.0,
+        pulses_per_revolution: config::ENCODER_COUNTS_PER_REVOLUTION,
     };
     let wheel_encoders = Encoder::new(left, right, config);
     spawner

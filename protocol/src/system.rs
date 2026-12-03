@@ -1,3 +1,6 @@
+//! System commands sent from Jetson to STM32.
+//! Currently, carries only the link health check (`Ping`).
+
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
